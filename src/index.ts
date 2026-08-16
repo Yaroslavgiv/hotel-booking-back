@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import express from 'express';
+import cors from 'cors';
 import { ApolloServer } from '@apollo/server';
 import { expressMiddleware } from '@apollo/server/express4';
 import { AppDataSource } from './database/dataSource';
@@ -10,6 +11,10 @@ import { logger } from './utils/logger';
 import { seed } from './database/seed';
 import { createGraphQLContext, GraphQLContext } from './graphql/context';
 import { createHealthRouter } from './http/health';
+import { createApiSecurityConfig } from './config/security';
+import { createOperationLimitRule } from './graphql/operationLimits';
+import { requestContextMiddleware, RequestWithId } from './http/requestContext';
+import { createCorsOptions, createGraphQLRateLimiter } from './http/security';
 
 const PORT = process.env.PORT || 4001;
 
@@ -27,6 +32,10 @@ async function startServer() {
 
     // Создание Express приложения
     const app = express();
+    const securityConfig = createApiSecurityConfig();
+    app.disable('x-powered-by');
+    app.set('trust proxy', 1);
+    app.use(requestContextMiddleware);
     app.use(createHealthRouter(AppDataSource));
 
     // Создание Apollo Server
@@ -34,15 +43,24 @@ async function startServer() {
       typeDefs,
       resolvers,
       formatError,
+      validationRules: [
+        createOperationLimitRule({
+          maxDepth: securityConfig.graphQLMaxDepth,
+          maxFields: securityConfig.graphQLMaxFields,
+        }),
+      ],
     });
 
     await server.start();
 
     app.use(
       '/graphql',
+      cors(createCorsOptions(securityConfig.allowedOrigins)),
+      createGraphQLRateLimiter(securityConfig),
       express.json(),
       expressMiddleware<GraphQLContext>(server, {
-        context: async () => createGraphQLContext(),
+        context: async ({ req }) =>
+          createGraphQLContext((req as RequestWithId).requestId ?? 'unknown'),
       })
     );
 

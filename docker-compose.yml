@@ -28,6 +28,11 @@ services:
       SEED_ON_START: "true"
       LOG_LEVEL: info
       NODE_ENV: production
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      GRAPHQL_MAX_DEPTH: 10
+      GRAPHQL_MAX_FIELDS: 100
+      RATE_LIMIT_MAX_REQUESTS: 120
+      RATE_LIMIT_WINDOW_MS: 60000
     depends_on:
       database:
         condition: service_healthy

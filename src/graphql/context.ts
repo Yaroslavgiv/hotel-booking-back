@@ -13,13 +13,15 @@ export interface GraphQLLoaders {
 
 export interface GraphQLContext {
   loaders: GraphQLLoaders;
+  requestId: string;
 }
 
-export function createGraphQLContext(): GraphQLContext {
+export function createGraphQLContext(requestId = 'unknown'): GraphQLContext {
   const hotelRepository = new HotelRepository();
   const roomRepository = new RoomRepository();
 
   return {
+    requestId,
     loaders: {
       hotelById: new DataLoader<number, Hotel>(async (hotelIds) => {
         const hotels = await hotelRepository.findByIds(hotelIds);

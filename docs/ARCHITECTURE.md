@@ -46,6 +46,17 @@ TypeORM models represent persisted hotel, room, and booking data.
 
 Application errors are normalized into typed GraphQL errors. Clients should be able to distinguish validation, conflict, and not-found cases without parsing arbitrary messages.
 
+## API protection
+
+The HTTP boundary assigns and returns a sanitized correlation ID, emits one
+structured completion log per request, and removes Express fingerprinting.
+Browser access is controlled by an environment-defined CORS allowlist.
+
+GraphQL traffic has two independent resource guards: an IP rate limiter at the
+HTTP boundary and a validation rule that rejects operations exceeding configured
+depth or field-count limits before resolver execution. Health and readiness
+probes remain outside the GraphQL limiter.
+
 ## Observability
 
 Winston provides structured application logging. Production evolution should add request correlation IDs, health/readiness endpoints, and external log/metric collection.
@@ -78,6 +89,7 @@ production environments use PostgreSQL with TypeORM migrations and readiness
 checks. Composite indexes support availability overlap queries, while a unique
 hotel/room-number index protects a core data invariant.
 
-The next production stage should introduce authentication/authorization, rate
-limiting, GraphQL depth/complexity controls, request correlation IDs, and
-integration tests against an isolated PostgreSQL database.
+The next production stage should introduce authentication/authorization, a
+distributed rate-limit store for multi-instance deployments, request correlation
+propagation into all service logs, and integration tests against an isolated
+PostgreSQL database.
