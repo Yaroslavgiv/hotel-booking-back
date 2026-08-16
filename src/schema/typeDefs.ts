@@ -35,6 +35,36 @@ export const typeDefs = gql`
     conflictingBookings: [Booking!]!
   }
 
+  enum UserRole {
+    USER
+    ADMIN
+  }
+
+  type User {
+    id: ID!
+    name: String!
+    email: String!
+    role: UserRole!
+    createdAt: String!
+  }
+
+  type AuthPayload {
+    accessToken: String!
+    expiresIn: Int!
+    user: User!
+  }
+
+  input RegisterInput {
+    name: String!
+    email: String!
+    password: String!
+  }
+
+  input LoginInput {
+    email: String!
+    password: String!
+  }
+
   input CreateBookingInput {
     roomId: ID!
     guestName: String!
@@ -49,10 +79,13 @@ export const typeDefs = gql`
     rooms: [Room!]!
     roomsByHotel(hotelId: ID!): [Room!]!
     checkAvailability(roomId: ID!, checkIn: String!, checkOut: String!): AvailabilityResult!
+    me: User!
   }
 
   type Mutation {
     createBooking(input: CreateBookingInput!): Booking!
     cancelBooking(id: ID!): Booking!
+    register(input: RegisterInput!): AuthPayload!
+    login(input: LoginInput!): AuthPayload!
   }
 `;

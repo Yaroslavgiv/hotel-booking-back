@@ -57,6 +57,18 @@ HTTP boundary and a validation rule that rejects operations exceeding configured
 depth or field-count limits before resolver execution. Health and readiness
 probes remain outside the GraphQL limiter.
 
+## Authentication foundation
+
+Registration and login are application services backed by a dedicated user
+repository. Passwords are normalized and validated before bcrypt hashing. Login
+uses the same public error for unknown accounts and wrong passwords and performs
+a fallback hash comparison to reduce account-enumeration timing differences.
+
+Signed one-hour JWT access tokens are resolved into the request-scoped GraphQL
+context. Authorization policies are isolated from resolvers and support both
+authenticated-user and role-based checks. Public catalogue operations remain
+backward compatible while Flutter and web clients adopt the token flow.
+
 ## Observability
 
 Winston provides structured application logging. Production evolution should add request correlation IDs, health/readiness endpoints, and external log/metric collection.

@@ -4,6 +4,7 @@ import { Room } from '../models/Room';
 import { HotelRepository } from '../repositories/HotelRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
 import { NotFoundError } from '../utils/errors';
+import { AuthenticatedUser, extractBearerToken, TokenService } from '../security/tokenService';
 
 export interface GraphQLLoaders {
   hotelById: DataLoader<number, Hotel>;
@@ -14,14 +15,24 @@ export interface GraphQLLoaders {
 export interface GraphQLContext {
   loaders: GraphQLLoaders;
   requestId: string;
+  currentUser: AuthenticatedUser | null;
 }
 
-export function createGraphQLContext(requestId = 'unknown'): GraphQLContext {
+export function createGraphQLContext(
+  requestId = 'unknown',
+  authorization?: string
+): GraphQLContext {
   const hotelRepository = new HotelRepository();
   const roomRepository = new RoomRepository();
 
+  const bearerToken = extractBearerToken(authorization);
+  const currentUser = bearerToken
+    ? TokenService.fromEnvironment().verifyAccessToken(bearerToken)
+    : null;
+
   return {
     requestId,
+    currentUser,
     loaders: {
       hotelById: new DataLoader<number, Hotel>(async (hotelIds) => {
         const hotels = await hotelRepository.findByIds(hotelIds);

@@ -33,6 +33,7 @@ services:
       GRAPHQL_MAX_FIELDS: 100
       RATE_LIMIT_MAX_REQUESTS: 120
       RATE_LIMIT_WINDOW_MS: 60000
+      JWT_SECRET: local-docker-secret-change-before-production
     depends_on:
       database:
         condition: service_healthy

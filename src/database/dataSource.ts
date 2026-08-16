@@ -2,10 +2,12 @@ import { DataSource, DataSourceOptions } from 'typeorm';
 import { Hotel } from '../models/Hotel';
 import { Room } from '../models/Room';
 import { Booking } from '../models/Booking';
+import { User } from '../models/User';
 
 import { InitialSchema1720000000000 } from './migrations/1720000000000-InitialSchema';
+import { AddUsers1720000001000 } from './migrations/1720000001000-AddUsers';
 
-const entities = [Hotel, Room, Booking];
+const entities = [Hotel, Room, Booking, User];
 
 export function createDataSourceOptions(
   environment: NodeJS.ProcessEnv = process.env
@@ -19,7 +21,7 @@ export function createDataSourceOptions(
       type: 'postgres',
       url: environment.DATABASE_URL,
       entities,
-      migrations: [InitialSchema1720000000000],
+      migrations: [InitialSchema1720000000000, AddUsers1720000001000],
       migrationsRun: environment.RUN_MIGRATIONS !== 'false',
       synchronize: false,
       logging: environment.DATABASE_LOGGING === 'true',

@@ -202,7 +202,7 @@ npm run test:coverage
 
 ### Покрытие тестами
 
-Проект включает **88 тестов**, покрывающих сервисы, резолверы, валидаторы,
+Проект включает **104 теста**, покрывающих сервисы, резолверы, валидаторы,
 DataLoader, конфигурацию баз данных и health/readiness проверки.
 
 ## Безопасность публичного API
@@ -218,6 +218,28 @@ DataLoader, конфигурацию баз данных и health/readiness п�
 Для production обязательно замените локальный origin в
 `CORS_ALLOWED_ORIGINS` на фактический адрес web-приложения. Нативный Flutter-клиент
 не отправляет браузерный заголовок `Origin` и продолжает работать без изменений.
+
+## Аутентификация
+
+API предоставляет `register`, `login` и защищённый запрос `me`. Пароли никогда
+не сохраняются в открытом виде: используется bcrypt с настраиваемой стоимостью,
+а ответы при неверном email и пароле намеренно одинаковы. JWT передаётся через
+`Authorization: Bearer <token>`, содержит роль `USER` или `ADMIN` и действует
+один час. В production запуск без `JWT_SECRET` запрещён.
+
+```graphql
+mutation Register {
+  register(input: {
+    name: "Иван Иванов"
+    email: "ivan@example.com"
+    password: "Secure2026Password"
+  }) {
+    accessToken
+    expiresIn
+    user { id name email role }
+  }
+}
+```
 
 #### Resolvers (GraphQL)
 - ✅ `BookingResolver` - создание, отмена бронирований, проверка доступности

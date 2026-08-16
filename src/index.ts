@@ -60,7 +60,10 @@ async function startServer() {
       express.json(),
       expressMiddleware<GraphQLContext>(server, {
         context: async ({ req }) =>
-          createGraphQLContext((req as RequestWithId).requestId ?? 'unknown'),
+          createGraphQLContext(
+            (req as RequestWithId).requestId ?? 'unknown',
+            req.header('authorization')
+          ),
       })
     );
 
