@@ -5,16 +5,27 @@ import { Booking } from '../models/Booking';
 import { logger } from '../utils/logger';
 
 // Функция сидирования предполагает, что соединение уже инициализировано снаружи
-export async function seed() {
+export interface SeedOptions {
+  reset?: boolean;
+}
+
+export async function seed(options: SeedOptions = {}) {
   try {
     const hotelRepository = AppDataSource.getRepository(Hotel);
     const roomRepository = AppDataSource.getRepository(Room);
     const bookingRepository = AppDataSource.getRepository(Booking);
 
-    // Очистка существующих данных (полное удаление содержимого таблиц)
-    await bookingRepository.clear();
-    await roomRepository.clear();
-    await hotelRepository.clear();
+    const existingHotels = await hotelRepository.count();
+    if (existingHotels > 0 && !options.reset) {
+      logger.info('Seed пропущен: данные уже существуют');
+      return;
+    }
+
+    if (options.reset) {
+      await bookingRepository.clear();
+      await roomRepository.clear();
+      await hotelRepository.clear();
+    }
 
     // Создание отелей
     const hotel1 = hotelRepository.create({
@@ -156,7 +167,7 @@ if (require.main === module) {
   AppDataSource.initialize()
     .then(async () => {
       logger.info('База данных инициализирована (standalone seed)');
-      await seed();
+      await seed({ reset: process.env.SEED_RESET === 'true' });
       await AppDataSource.destroy();
       process.exit(0);
     })

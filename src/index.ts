@@ -9,6 +9,7 @@ import { formatError } from './utils/errors';
 import { logger } from './utils/logger';
 import { seed } from './database/seed';
 import { createGraphQLContext, GraphQLContext } from './graphql/context';
+import { createHealthRouter } from './http/health';
 
 const PORT = process.env.PORT || 4001;
 
@@ -18,12 +19,15 @@ async function startServer() {
     await AppDataSource.initialize();
     logger.info('База данных подключена');
 
-    // Заполнение начальными данными
-    await seed();
-    logger.info('Начальные данные загружены');
+    const shouldSeed = process.env.SEED_ON_START === 'true' || process.env.NODE_ENV !== 'production';
+    if (shouldSeed) {
+      await seed();
+      logger.info('Начальные данные проверены');
+    }
 
     // Создание Express приложения
     const app = express();
+    app.use(createHealthRouter(AppDataSource));
 
     // Создание Apollo Server
     const server = new ApolloServer<GraphQLContext>({

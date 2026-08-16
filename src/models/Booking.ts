@@ -1,7 +1,16 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  JoinColumn,
+  CreateDateColumn,
+  Index,
+} from 'typeorm';
 import { Room } from './Room';
 
 @Entity('bookings')
+@Index('IDX_bookings_room_active_dates', ['roomId', 'isActive', 'checkIn', 'checkOut'])
 export class Booking {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -21,7 +30,7 @@ export class Booking {
   @Column()
   roomId!: number;
 
-  @ManyToOne(() => Room, (room) => room.bookings)
+  @ManyToOne(() => Room, (room) => room.bookings, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'roomId' })
   room!: Room;
 

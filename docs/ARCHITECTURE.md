@@ -73,4 +73,11 @@ same business rules for GraphQL and future transports.
 
 ## Production evolution
 
-SQLite is intentionally lightweight for the current showcase. A production-oriented next stage should introduce PostgreSQL, TypeORM migrations, Docker Compose service orchestration, authentication/authorization, rate limiting, GraphQL depth/complexity controls, and integration tests against an isolated database.
+SQLite remains available for zero-configuration local development. Docker and
+production environments use PostgreSQL with TypeORM migrations and readiness
+checks. Composite indexes support availability overlap queries, while a unique
+hotel/room-number index protects a core data invariant.
+
+The next production stage should introduce authentication/authorization, rate
+limiting, GraphQL depth/complexity controls, request correlation IDs, and
+integration tests against an isolated PostgreSQL database.
