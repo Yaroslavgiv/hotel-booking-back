@@ -1,25 +1,30 @@
 {
-  "name": "hotel-booking-graphql",
+  "name": "hotel-booking-api",
   "version": "1.0.0",
-  "description": "Hotel booking system with GraphQL API",
+  "description": "GraphQL backend for a full-stack hotel booking platform built with TypeScript, Apollo Server, TypeORM and layered architecture.",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "seed": "ts-node src/database/seed.ts",
+    "type-check": "tsc --noEmit",
     "test": "jest",
+    "test:ci": "jest --ci --coverage",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "ci": "npm run type-check && npm run test:ci && npm run build"
   },
   "keywords": [
+    "typescript",
     "graphql",
-    "apollo",
-    "hotel",
-    "booking"
+    "apollo-server",
+    "typeorm",
+    "clean-architecture",
+    "hotel-booking"
   ],
-  "author": "",
-  "license": "ISC",
+  "author": "Yaroslav Krasnukhin",
+  "license": "MIT",
   "dependencies": {
     "@apollo/server": "^4.9.5",
     "@types/cors": "^2.8.19",
