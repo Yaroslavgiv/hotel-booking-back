@@ -8,6 +8,7 @@ import { resolvers } from './resolvers';
 import { formatError } from './utils/errors';
 import { logger } from './utils/logger';
 import { seed } from './database/seed';
+import { createGraphQLContext, GraphQLContext } from './graphql/context';
 
 const PORT = process.env.PORT || 4001;
 
@@ -25,7 +26,7 @@ async function startServer() {
     const app = express();
 
     // Создание Apollo Server
-    const server = new ApolloServer({
+    const server = new ApolloServer<GraphQLContext>({
       typeDefs,
       resolvers,
       formatError,
@@ -33,7 +34,13 @@ async function startServer() {
 
     await server.start();
 
-    app.use('/graphql', express.json(), expressMiddleware(server));
+    app.use(
+      '/graphql',
+      express.json(),
+      expressMiddleware<GraphQLContext>(server, {
+        context: async () => createGraphQLContext(),
+      })
+    );
 
     // Запуск сервера
     app.listen(PORT, () => {

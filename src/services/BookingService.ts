@@ -4,6 +4,7 @@ import { ConflictError } from '../utils/errors';
 import { validateDateRange } from '../utils/dateValidator';
 import { logger } from '../utils/logger';
 import { Booking } from '../models/Booking';
+import { normalizeGuestEmail, normalizeGuestName } from '../utils/inputValidator';
 
 export interface CreateBookingInput {
   roomId: number;
@@ -23,10 +24,16 @@ export class BookingService {
   }
 
   async createBooking(input: CreateBookingInput): Promise<Booking> {
-    logger.info('Создание бронирования', { input });
+    logger.info('Создание бронирования', {
+      roomId: input.roomId,
+      checkIn: input.checkIn,
+      checkOut: input.checkOut,
+    });
 
     // Валидация дат
     validateDateRange(input.checkIn, input.checkOut);
+    const guestName = normalizeGuestName(input.guestName);
+    const guestEmail = normalizeGuestEmail(input.guestEmail);
 
     // Проверка существования номера
     await this.roomRepository.findByIdOrFail(input.roomId);
@@ -53,6 +60,8 @@ export class BookingService {
     // Создание бронирования
     const booking = await this.bookingRepository.create({
       ...input,
+      guestName,
+      guestEmail,
       isActive: true,
     });
 

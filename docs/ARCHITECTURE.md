@@ -50,16 +50,27 @@ Application errors are normalized into typed GraphQL errors. Clients should be a
 
 Winston provides structured application logging. Production evolution should add request correlation IDs, health/readiness endpoints, and external log/metric collection.
 
-## Performance roadmap
+## Relation loading
 
-The main GraphQL performance risk as relations grow is N+1 database access. The production evolution path is:
+GraphQL relations use request-scoped DataLoaders. Hotel, room, and booking
+relations requested during one event-loop turn are resolved with a single
+`IN (...)` query per relation type. Repeated keys are cached only for the
+lifetime of the current request, which prevents N+1 queries without sharing
+entity state between requests.
 
-1. inspect resolver query patterns;
-2. introduce request-scoped DataLoader instances for repeated relation access;
-3. add pagination to collection queries;
-4. add database indexes around frequently filtered booking and room fields;
-5. measure query latency before and after optimization.
+The remaining performance roadmap is:
+
+1. add pagination to collection queries;
+2. add database indexes around frequently filtered booking and room fields;
+3. measure query latency and query count before and after optimization.
+
+## Input validation
+
+GraphQL IDs and date strings are validated before entering the application
+layer. Booking services normalize guest names and email addresses and enforce
+their size and format. Keeping guest validation in the service preserves the
+same business rules for GraphQL and future transports.
 
 ## Production evolution
 
-SQLite is intentionally lightweight for the current showcase. A production-oriented next stage should introduce PostgreSQL, TypeORM migrations, Docker Compose service orchestration, authentication/authorization, input validation at API boundaries, rate limiting, GraphQL depth/complexity controls, and integration tests against an isolated database.
+SQLite is intentionally lightweight for the current showcase. A production-oriented next stage should introduce PostgreSQL, TypeORM migrations, Docker Compose service orchestration, authentication/authorization, rate limiting, GraphQL depth/complexity controls, and integration tests against an isolated database.

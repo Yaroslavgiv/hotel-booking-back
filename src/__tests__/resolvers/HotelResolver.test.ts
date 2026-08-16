@@ -86,6 +86,13 @@ describe('HotelResolver', () => {
 
       expect(result).toBeNull();
     });
+
+    it('должен отклонить некорректный ID до вызова сервиса', async () => {
+      await expect(
+        HotelResolver.Query.hotel(null, { id: '1abc' })
+      ).rejects.toThrow('id должен быть целым положительным числом');
+      expect(mockGetHotelById).not.toHaveBeenCalled();
+    });
   });
 
   describe('Query.rooms', () => {
