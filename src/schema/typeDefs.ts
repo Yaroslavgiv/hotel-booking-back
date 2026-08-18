@@ -31,9 +31,17 @@ export const typeDefs = gql`
     createdAt: String!
   }
 
+  type BookingConflict {
+    id: ID!
+    checkIn: String!
+    checkOut: String!
+    roomId: ID!
+    isActive: Boolean!
+  }
+
   type AvailabilityResult {
     available: Boolean!
-    conflictingBookings: [Booking!]!
+    conflictingBookings: [BookingConflict!]!
   }
 
   enum UserRole {
