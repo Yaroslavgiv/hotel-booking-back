@@ -1,7 +1,12 @@
 import { BookingService, CreateBookingInput } from '../../services/BookingService';
 import { BookingRepository } from '../../repositories/BookingRepository';
 import { RoomRepository } from '../../repositories/RoomRepository';
-import { ValidationError, ConflictError, NotFoundError } from '../../utils/errors';
+import {
+  ValidationError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../utils/errors';
 import { Booking } from '../../models/Booking';
 import { Room } from '../../models/Room';
 
@@ -53,6 +58,7 @@ describe('BookingService', () => {
 
     const validInput: CreateBookingInput = {
       roomId: 1,
+      userId: 7,
       guestName: 'Иван Иванов',
       guestEmail: 'ivan@example.com',
       checkIn: getFutureDate(1),
@@ -144,6 +150,7 @@ describe('BookingService', () => {
     const bookingId = 1;
     const activeBooking: Booking = {
       id: bookingId,
+      userId: 7,
       guestName: 'Иван Иванов',
       isActive: true,
     } as Booking;
@@ -157,7 +164,7 @@ describe('BookingService', () => {
       mockBookingRepository.findByIdOrFail.mockResolvedValue(activeBooking);
       mockBookingRepository.cancel.mockResolvedValue(cancelledBooking);
 
-      const result = await bookingService.cancelBooking(bookingId);
+      const result = await bookingService.cancelBooking(bookingId, 7);
 
       expect(result).toEqual(cancelledBooking);
       expect(mockBookingRepository.findByIdOrFail).toHaveBeenCalledWith(bookingId);
@@ -172,14 +179,32 @@ describe('BookingService', () => {
 
       mockBookingRepository.findByIdOrFail.mockResolvedValue(alreadyCancelled);
 
-      await expect(bookingService.cancelBooking(bookingId)).rejects.toThrow(ConflictError);
+      await expect(bookingService.cancelBooking(bookingId, 7)).rejects.toThrow(ConflictError);
       expect(mockBookingRepository.cancel).not.toHaveBeenCalled();
+    });
+
+    it('не должен позволять пользователю отменять чужое бронирование', async () => {
+      mockBookingRepository.findByIdOrFail.mockResolvedValue(activeBooking);
+
+      await expect(bookingService.cancelBooking(bookingId, 99)).rejects.toThrow(
+        ForbiddenError
+      );
+      expect(mockBookingRepository.cancel).not.toHaveBeenCalled();
+    });
+
+    it('должен позволять администратору отменить чужое бронирование', async () => {
+      mockBookingRepository.findByIdOrFail.mockResolvedValue(activeBooking);
+      mockBookingRepository.cancel.mockResolvedValue(cancelledBooking);
+
+      await expect(bookingService.cancelBooking(bookingId, 99, true)).resolves.toEqual(
+        cancelledBooking
+      );
     });
 
     it('должен выбросить NotFoundError, если бронирование не найдено', async () => {
       mockBookingRepository.findByIdOrFail.mockRejectedValue(new NotFoundError('Бронирование не найдено'));
 
-      await expect(bookingService.cancelBooking(bookingId)).rejects.toThrow(NotFoundError);
+      await expect(bookingService.cancelBooking(bookingId, 7)).rejects.toThrow(NotFoundError);
       expect(mockBookingRepository.cancel).not.toHaveBeenCalled();
     });
   });

@@ -26,6 +26,7 @@ export const typeDefs = gql`
     checkOut: String!
     room: Room!
     roomId: ID!
+    userId: ID!
     isActive: Boolean!
     createdAt: String!
   }

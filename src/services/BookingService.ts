@@ -1,6 +1,6 @@
 import { BookingRepository } from '../repositories/BookingRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
-import { ConflictError } from '../utils/errors';
+import { ConflictError, ForbiddenError } from '../utils/errors';
 import { validateDateRange } from '../utils/dateValidator';
 import { logger } from '../utils/logger';
 import { Booking } from '../models/Booking';
@@ -8,6 +8,7 @@ import { normalizeGuestEmail, normalizeGuestName } from '../utils/inputValidator
 
 export interface CreateBookingInput {
   roomId: number;
+  userId: number;
   guestName: string;
   guestEmail: string;
   checkIn: Date;
@@ -69,10 +70,14 @@ export class BookingService {
     return booking;
   }
 
-  async cancelBooking(id: number): Promise<Booking> {
-    logger.info('Отмена бронирования', { bookingId: id });
+  async cancelBooking(id: number, actorId: number, canManageAll = false): Promise<Booking> {
+    logger.info('Отмена бронирования', { bookingId: id, actorId });
 
     const booking = await this.bookingRepository.findByIdOrFail(id);
+
+    if (booking.userId !== actorId && !canManageAll) {
+      throw new ForbiddenError('Нельзя отменить бронирование другого пользователя');
+    }
 
     if (!booking.isActive) {
       throw new ConflictError('Бронирование уже отменено');

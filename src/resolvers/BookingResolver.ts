@@ -3,11 +3,11 @@ import { BookingRepository } from '../repositories/BookingRepository';
 import { Booking } from '../models/Booking';
 import { GraphQLContext } from '../graphql/context';
 import { parseDate, parsePositiveId } from '../utils/inputValidator';
+import { requireAuthenticatedUser } from '../security/authPolicy';
+import { UserRole } from '../models/User';
 
 export interface CreateBookingGraphQLInput {
   roomId: string;
-  guestName: string;
-  guestEmail: string;
   checkIn: string;
   checkOut: string;
 }
@@ -32,18 +32,32 @@ export const BookingResolver = {
   Mutation: {
     createBooking: async (
       _: unknown,
-      { input }: { input: CreateBookingGraphQLInput }
+      { input }: { input: CreateBookingGraphQLInput },
+      context: GraphQLContext
     ): Promise<Booking> => {
+      const user = requireAuthenticatedUser(context.currentUser);
       return await bookingService.createBooking({
         ...input,
+        userId: user.id,
+        guestName: user.name,
+        guestEmail: user.email,
         roomId: parsePositiveId(input.roomId, 'roomId'),
         checkIn: parseDate(input.checkIn, 'checkIn'),
         checkOut: parseDate(input.checkOut, 'checkOut'),
       });
     },
 
-    cancelBooking: async (_: unknown, { id }: { id: string }): Promise<Booking> => {
-      return await bookingService.cancelBooking(parsePositiveId(id, 'id'));
+    cancelBooking: async (
+      _: unknown,
+      { id }: { id: string },
+      context: GraphQLContext
+    ): Promise<Booking> => {
+      const user = requireAuthenticatedUser(context.currentUser);
+      return await bookingService.cancelBooking(
+        parsePositiveId(id, 'id'),
+        user.id,
+        user.role === UserRole.ADMIN
+      );
     },
   },
 

@@ -8,6 +8,7 @@ import {
   Index,
 } from 'typeorm';
 import { Room } from './Room';
+import { User } from './User';
 
 @Entity('bookings')
 @Index('IDX_bookings_room_active_dates', ['roomId', 'isActive', 'checkIn', 'checkOut'])
@@ -29,6 +30,13 @@ export class Booking {
 
   @Column()
   roomId!: number;
+
+  @Column()
+  userId!: number;
+
+  @ManyToOne(() => User, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'userId' })
+  user!: User;
 
   @ManyToOne(() => Room, (room) => room.bookings, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'roomId' })
