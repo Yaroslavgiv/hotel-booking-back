@@ -1,7 +1,12 @@
 import { BookingService, CreateBookingInput } from '../../services/BookingService';
 import { BookingRepository } from '../../repositories/BookingRepository';
 import { RoomRepository } from '../../repositories/RoomRepository';
-import { ValidationError, ConflictError, NotFoundError } from '../../utils/errors';
+import {
+  ValidationError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../utils/errors';
 import { Booking } from '../../models/Booking';
 import { Room } from '../../models/Room';
 
@@ -24,6 +29,7 @@ describe('BookingService', () => {
       create: jest.fn(),
       findById: jest.fn(),
       findByIdOrFail: jest.fn(),
+      findByUserId: jest.fn(),
       findConflictingBookingsForRange: jest.fn(),
       update: jest.fn(),
       cancel: jest.fn(),
@@ -43,6 +49,16 @@ describe('BookingService', () => {
     bookingService = new BookingService();
   });
 
+  describe('getUserBookings', () => {
+    it('должен загружать бронирования только указанного пользователя', async () => {
+      const bookings = [{ id: 1, userId: 7 }] as Booking[];
+      mockBookingRepository.findByUserId.mockResolvedValue(bookings);
+
+      await expect(bookingService.getUserBookings(7)).resolves.toEqual(bookings);
+      expect(mockBookingRepository.findByUserId).toHaveBeenCalledWith(7);
+    });
+  });
+
   describe('createBooking', () => {
     const getFutureDate = (daysFromNow: number): Date => {
       const date = new Date();
@@ -53,6 +69,7 @@ describe('BookingService', () => {
 
     const validInput: CreateBookingInput = {
       roomId: 1,
+      userId: 7,
       guestName: 'Иван Иванов',
       guestEmail: 'ivan@example.com',
       checkIn: getFutureDate(1),
@@ -144,6 +161,7 @@ describe('BookingService', () => {
     const bookingId = 1;
     const activeBooking: Booking = {
       id: bookingId,
+      userId: 7,
       guestName: 'Иван Иванов',
       isActive: true,
     } as Booking;
@@ -157,7 +175,7 @@ describe('BookingService', () => {
       mockBookingRepository.findByIdOrFail.mockResolvedValue(activeBooking);
       mockBookingRepository.cancel.mockResolvedValue(cancelledBooking);
 
-      const result = await bookingService.cancelBooking(bookingId);
+      const result = await bookingService.cancelBooking(bookingId, 7);
 
       expect(result).toEqual(cancelledBooking);
       expect(mockBookingRepository.findByIdOrFail).toHaveBeenCalledWith(bookingId);
@@ -172,14 +190,32 @@ describe('BookingService', () => {
 
       mockBookingRepository.findByIdOrFail.mockResolvedValue(alreadyCancelled);
 
-      await expect(bookingService.cancelBooking(bookingId)).rejects.toThrow(ConflictError);
+      await expect(bookingService.cancelBooking(bookingId, 7)).rejects.toThrow(ConflictError);
       expect(mockBookingRepository.cancel).not.toHaveBeenCalled();
+    });
+
+    it('не должен позволять пользователю отменять чужое бронирование', async () => {
+      mockBookingRepository.findByIdOrFail.mockResolvedValue(activeBooking);
+
+      await expect(bookingService.cancelBooking(bookingId, 99)).rejects.toThrow(
+        ForbiddenError
+      );
+      expect(mockBookingRepository.cancel).not.toHaveBeenCalled();
+    });
+
+    it('должен позволять администратору отменить чужое бронирование', async () => {
+      mockBookingRepository.findByIdOrFail.mockResolvedValue(activeBooking);
+      mockBookingRepository.cancel.mockResolvedValue(cancelledBooking);
+
+      await expect(bookingService.cancelBooking(bookingId, 99, true)).resolves.toEqual(
+        cancelledBooking
+      );
     });
 
     it('должен выбросить NotFoundError, если бронирование не найдено', async () => {
       mockBookingRepository.findByIdOrFail.mockRejectedValue(new NotFoundError('Бронирование не найдено'));
 
-      await expect(bookingService.cancelBooking(bookingId)).rejects.toThrow(NotFoundError);
+      await expect(bookingService.cancelBooking(bookingId, 7)).rejects.toThrow(NotFoundError);
       expect(mockBookingRepository.cancel).not.toHaveBeenCalled();
     });
   });

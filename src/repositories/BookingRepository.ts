@@ -30,6 +30,14 @@ export class BookingRepository {
     return booking;
   }
 
+  async findByUserId(userId: number): Promise<Booking[]> {
+    return await this.repository.find({
+      where: { userId },
+      relations: ['room', 'room.hotel'],
+      order: { createdAt: 'DESC' },
+    });
+  }
+
   async findConflictingBookings(
     roomId: number,
     checkIn: Date,

@@ -21,6 +21,20 @@ export class NotFoundError extends Error {
   }
 }
 
+export class UnauthorizedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnauthorizedError';
+  }
+}
+
+export class ForbiddenError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ForbiddenError';
+  }
+}
+
 // Совместимо с сигнатурой Apollo Server v4:
 // (formattedError: GraphQLFormattedError, error: unknown) => GraphQLFormattedError
 export function formatError(
@@ -60,6 +74,22 @@ export function formatError(
         ...formattedError.extensions,
         code: 'NOT_FOUND',
       },
+    };
+  }
+
+  if (originalError instanceof UnauthorizedError) {
+    return {
+      ...formattedError,
+      message: originalError.message,
+      extensions: { ...formattedError.extensions, code: 'UNAUTHENTICATED' },
+    };
+  }
+
+  if (originalError instanceof ForbiddenError) {
+    return {
+      ...formattedError,
+      message: originalError.message,
+      extensions: { ...formattedError.extensions, code: 'FORBIDDEN' },
     };
   }
 

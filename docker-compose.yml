@@ -1,6 +1,18 @@
-version: '3.8'
-
 services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: hotel_booking
+      POSTGRES_USER: hotel_booking
+      POSTGRES_PASSWORD: hotel_booking
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hotel_booking -d hotel_booking"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   backend:
     build:
       context: .
@@ -9,17 +21,29 @@ services:
     ports:
       - "4001:4001"
     environment:
-      - PORT=4001
-      - DATABASE_PATH=/app/data/hotel_booking.db
-      - LOG_LEVEL=info
-      - NODE_ENV=production
-    volumes:
-      # Монтируем директорию для базы данных (чтобы данные сохранялись)
-      - ./data:/app/data
+      PORT: 4001
+      DATABASE_TYPE: postgres
+      DATABASE_URL: postgresql://hotel_booking:hotel_booking@database:5432/hotel_booking
+      RUN_MIGRATIONS: "true"
+      SEED_ON_START: "true"
+      LOG_LEVEL: info
+      NODE_ENV: production
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      GRAPHQL_MAX_DEPTH: 10
+      GRAPHQL_MAX_FIELDS: 100
+      RATE_LIMIT_MAX_REQUESTS: 120
+      RATE_LIMIT_WINDOW_MS: 60000
+      JWT_SECRET: local-docker-secret-change-before-production
+    depends_on:
+      database:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4001/graphql", "||", "exit", "1"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4001/ready"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
+
+volumes:
+  postgres_data:

@@ -1,4 +1,4 @@
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { AppDataSource } from '../database/dataSource';
 import { Hotel } from '../models/Hotel';
 import { NotFoundError } from '../utils/errors';
@@ -21,6 +21,13 @@ export class HotelRepository {
       where: { id },
       relations: ['rooms'],
     });
+  }
+
+  async findByIds(ids: readonly number[]): Promise<Hotel[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    return await this.repository.findBy({ id: In([...ids]) });
   }
 
   async findByIdOrFail(id: number): Promise<Hotel> {

@@ -46,7 +46,8 @@ query {
 - **Node.js** + **TypeScript**
 - **Apollo Server v4** (GraphQL)
 - **TypeORM** (ORM)
-- **SQLite** (better-sqlite3) - база данных
+- **PostgreSQL** — production-база данных
+- **SQLite** (better-sqlite3) — простой локальный режим
 - **Winston** (логирование)
 - **Express** (HTTP сервер)
 - **Jest** (тестирование)
@@ -61,6 +62,8 @@ query {
 - **Dependency Injection** - через конструкторы
 - **Error Handling** - централизованная обработка ошибок с типизированными кодами ошибок
 - **Logging** - логирование всех ключевых операций
+- **DataLoader** — request-scoped batching и устранение N+1
+- **TypeORM migrations** — контролируемое обновление production-схемы
 
 ## Структура проекта
 
@@ -71,7 +74,9 @@ src/
 ├── services/        # Бизнес-логика
 ├── resolvers/       # GraphQL резолверы
 ├── schema/          # GraphQL схема
-├── database/        # Конфигурация БД и seed
+├── database/        # Конфигурация БД, миграции и seed
+├── graphql/         # Request context и DataLoader
+├── http/            # Health/readiness endpoints
 ├── utils/           # Утилиты (logger, errors, validators)
 └── __tests__/       # Тесты (Jest)
     ├── resolvers/   # Тесты резолверов
@@ -119,10 +124,9 @@ docker compose down
 **Очистка данных (удаление базы данных):**
 ```bash
 docker compose down -v
-rm -rf data/
 ```
 
-База данных сохраняется в директории `./data/` на хосте для персистентности данных.
+PostgreSQL сохраняет данные в Docker volume `postgres_data`.
 
 ### Локальная разработка
 
@@ -133,7 +137,9 @@ npm install
 npm run dev
 ```
 
-Сервер автоматически запустится на `http://localhost:4001/graphql` (порт можно изменить через переменную окружения `PORT`).
+Сервер автоматически запустится на `http://localhost:4001/graphql` (порт можно изменить через переменную окружения `PORT`). SQLite используется по умолчанию и не требует отдельного сервера базы данных.
+
+Скопируйте `.env.example` в `.env`, если хотите изменить конфигурацию. Для PostgreSQL задайте `DATABASE_TYPE=postgres` и `DATABASE_URL`. В production `synchronize` отключён, а схема обновляется миграциями.
 
 #### Продакшн
 
@@ -143,9 +149,25 @@ npm run build
 npm start
 ```
 
+### Проверка состояния
+
+- `GET /health` — процесс API работает;
+- `GET /ready` — API подключён к базе данных и готов принимать трафик.
+
+### Миграции PostgreSQL
+
+При `RUN_MIGRATIONS=true` миграции применяются во время инициализации DataSource. Их также можно запустить вручную после сборки:
+
+```bash
+npm run build
+npm run migration:run
+```
+
 ### Seed данных
 
-При первом запуске (`npm run dev`) автоматически создаются:
+При первом локальном запуске автоматически создаются демонстрационные данные. Если таблицы уже заполнены, seed ничего не удаляет. В production автосидирование включается только через `SEED_ON_START=true`.
+
+Демонстрационный набор содержит:
 - **2 отеля:**
   - "Гранд Отель" (Москва) - 4 номера (2 стандарта, 2 люкса)
   - "Морской Бриз" (Санкт-Петербург) - 3 номера (2 эконом, 1 премиум)
@@ -155,10 +177,10 @@ npm start
   - 1 отмененное бронирование в номере 201
   - 1 активное бронирование в номере 202
 
-Для повторного заполнения данных (очистка и создание заново):
+Для явной очистки и повторного заполнения данных:
 
 ```bash
-npm run seed
+npm run seed:reset
 ```
 
 ## Тестирование
@@ -180,7 +202,44 @@ npm run test:coverage
 
 ### Покрытие тестами
 
-Проект включает **52 теста**, покрывающие:
+Проект включает **104 теста**, покрывающих сервисы, резолверы, валидаторы,
+DataLoader, конфигурацию баз данных и health/readiness проверки.
+
+## Безопасность публичного API
+
+- GraphQL-запросы ограничены по глубине и количеству полей;
+- `/graphql` защищён rate limiting со стандартными `RateLimit`-заголовками;
+- CORS настраивается списком `CORS_ALLOWED_ORIGINS`;
+- сервер не раскрывает заголовок `X-Powered-By`;
+- каждый ответ содержит `X-Request-ID` для поиска запроса в логах;
+- входной request ID принимается только в безопасном формате;
+- health endpoints не расходуют лимит GraphQL-запросов.
+
+Для production обязательно замените локальный origin в
+`CORS_ALLOWED_ORIGINS` на фактический адрес web-приложения. Нативный Flutter-клиент
+не отправляет браузерный заголовок `Origin` и продолжает работать без изменений.
+
+## Аутентификация
+
+API предоставляет `register`, `login` и защищённый запрос `me`. Пароли никогда
+не сохраняются в открытом виде: используется bcrypt с настраиваемой стоимостью,
+а ответы при неверном email и пароле намеренно одинаковы. JWT передаётся через
+`Authorization: Bearer <token>`, содержит роль `USER` или `ADMIN` и действует
+один час. В production запуск без `JWT_SECRET` запрещён.
+
+```graphql
+mutation Register {
+  register(input: {
+    name: "Иван Иванов"
+    email: "ivan@example.com"
+    password: "Secure2026Password"
+  }) {
+    accessToken
+    expiresIn
+    user { id name email role }
+  }
+}
+```
 
 #### Resolvers (GraphQL)
 - ✅ `BookingResolver` - создание, отмена бронирований, проверка доступности
@@ -491,5 +550,3 @@ PORT=4001
 DATABASE_PATH=./hotel_booking.db
 LOG_LEVEL=info
 ```
-
-

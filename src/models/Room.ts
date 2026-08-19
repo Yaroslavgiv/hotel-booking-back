@@ -1,8 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, JoinColumn, Index } from 'typeorm';
 import { Hotel } from './Hotel';
 import { Booking } from './Booking';
 
 @Entity('rooms')
+@Index('IDX_rooms_hotelId', ['hotelId'])
+@Index('UQ_rooms_hotelId_number', ['hotelId', 'number'], { unique: true })
 export class Room {
   @PrimaryGeneratedColumn()
   id!: number;
@@ -19,7 +21,7 @@ export class Room {
   @Column()
   hotelId!: number;
 
-  @ManyToOne(() => Hotel, (hotel) => hotel.rooms)
+  @ManyToOne(() => Hotel, (hotel) => hotel.rooms, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'hotelId' })
   hotel!: Hotel;
 
