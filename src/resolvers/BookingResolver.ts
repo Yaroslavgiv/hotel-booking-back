@@ -17,6 +17,15 @@ const bookingRepository = new BookingRepository();
 
 export const BookingResolver = {
   Query: {
+    myBookings: async (
+      _: unknown,
+      _args: unknown,
+      context: GraphQLContext
+    ): Promise<Booking[]> => {
+      const user = requireAuthenticatedUser(context.currentUser);
+      return await bookingService.getUserBookings(user.id);
+    },
+
     checkAvailability: async (
       _: unknown,
       { roomId, checkIn, checkOut }: { roomId: string; checkIn: string; checkOut: string }

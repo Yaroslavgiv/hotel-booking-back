@@ -20,16 +20,19 @@ jest.mock('../../services/BookingService', () => {
   const mockCreateBooking = jest.fn();
   const mockCancelBooking = jest.fn();
   const mockCheckAvailability = jest.fn();
+  const mockGetUserBookings = jest.fn();
   
   return {
     BookingService: jest.fn().mockImplementation(() => ({
       createBooking: mockCreateBooking,
       cancelBooking: mockCancelBooking,
       checkAvailability: mockCheckAvailability,
+      getUserBookings: mockGetUserBookings,
     })),
     __mockCreateBooking: mockCreateBooking,
     __mockCancelBooking: mockCancelBooking,
     __mockCheckAvailability: mockCheckAvailability,
+    __mockGetUserBookings: mockGetUserBookings,
   };
 });
 
@@ -60,10 +63,33 @@ describe('BookingResolver', () => {
   const mockCreateBooking = BookingServiceModule.__mockCreateBooking;
   const mockCancelBooking = BookingServiceModule.__mockCancelBooking;
   const mockCheckAvailability = BookingServiceModule.__mockCheckAvailability;
+  const mockGetUserBookings = BookingServiceModule.__mockGetUserBookings;
   const mockFindById = BookingRepositoryModule.__mockFindById;
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('Query.myBookings', () => {
+    it('должен возвращать только бронирования текущего пользователя', async () => {
+      const bookings = [{ id: 1, userId: 7 }] as Booking[];
+      mockGetUserBookings.mockResolvedValue(bookings);
+
+      await expect(
+        BookingResolver.Query.myBookings(null, null, context)
+      ).resolves.toEqual(bookings);
+      expect(mockGetUserBookings).toHaveBeenCalledWith(7);
+    });
+
+    it('должен требовать аутентификацию', async () => {
+      await expect(
+        BookingResolver.Query.myBookings(null, null, {
+          ...context,
+          currentUser: null,
+        })
+      ).rejects.toThrow(UnauthorizedError);
+      expect(mockGetUserBookings).not.toHaveBeenCalled();
+    });
   });
 
   describe('Query.checkAvailability', () => {

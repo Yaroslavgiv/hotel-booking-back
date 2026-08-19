@@ -88,6 +88,7 @@ export const typeDefs = gql`
     rooms: [Room!]!
     roomsByHotel(hotelId: ID!): [Room!]!
     checkAvailability(roomId: ID!, checkIn: String!, checkOut: String!): AvailabilityResult!
+    myBookings: [Booking!]!
     me: User!
   }
 

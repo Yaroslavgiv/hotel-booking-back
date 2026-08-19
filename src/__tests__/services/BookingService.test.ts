@@ -29,6 +29,7 @@ describe('BookingService', () => {
       create: jest.fn(),
       findById: jest.fn(),
       findByIdOrFail: jest.fn(),
+      findByUserId: jest.fn(),
       findConflictingBookingsForRange: jest.fn(),
       update: jest.fn(),
       cancel: jest.fn(),
@@ -46,6 +47,16 @@ describe('BookingService', () => {
     MockedRoomRepository.mockImplementation(() => mockRoomRepository);
 
     bookingService = new BookingService();
+  });
+
+  describe('getUserBookings', () => {
+    it('должен загружать бронирования только указанного пользователя', async () => {
+      const bookings = [{ id: 1, userId: 7 }] as Booking[];
+      mockBookingRepository.findByUserId.mockResolvedValue(bookings);
+
+      await expect(bookingService.getUserBookings(7)).resolves.toEqual(bookings);
+      expect(mockBookingRepository.findByUserId).toHaveBeenCalledWith(7);
+    });
   });
 
   describe('createBooking', () => {

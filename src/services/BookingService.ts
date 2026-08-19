@@ -70,6 +70,10 @@ export class BookingService {
     return booking;
   }
 
+  async getUserBookings(userId: number): Promise<Booking[]> {
+    return await this.bookingRepository.findByUserId(userId);
+  }
+
   async cancelBooking(id: number, actorId: number, canManageAll = false): Promise<Booking> {
     logger.info('Отмена бронирования', { bookingId: id, actorId });
 
